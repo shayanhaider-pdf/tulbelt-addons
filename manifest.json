@@ -1,19 +1,45 @@
 {
   "manifest_version": 3,
-  "name": "Tulbelt",
-  "version": "1.1.0",
+  "name": "Tulbelt Add-ons",
+  "version": "1.3.0",
   "description": "Quality-of-life toggles for tulip.co.",
-  "permissions": ["declarativeNetRequestWithHostAccess", "storage", "webNavigation"],
-  "host_permissions": ["*://*.tulip.co/*"],
+  "permissions": ["declarativeNetRequestWithHostAccess", "storage"],
+  "host_permissions": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["*://*.tulip.co/*"],
+      "matches": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
+      "exclude_matches": [
+        "*://tulip.co/*",
+        "*://www.tulip.co/*",
+        "*://community.tulip.co/*",
+        "*://support.tulip.co/*",
+        "*://opsmoto.tulip.co/*",
+        "*://university.tulip.co/*",
+        "*://library.tulip.co/*",
+        "*://gxp-docs.tulip.co/*",
+        "*://engage.tulip.co/*"
+      ],
+      "js": ["toggles/lib.js", "toggles/dark-mode.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
+      "exclude_matches": [
+        "*://tulip.co/*",
+        "*://www.tulip.co/*",
+        "*://community.tulip.co/*",
+        "*://support.tulip.co/*",
+        "*://opsmoto.tulip.co/*",
+        "*://university.tulip.co/*",
+        "*://library.tulip.co/*",
+        "*://gxp-docs.tulip.co/*",
+        "*://engage.tulip.co/*"
+      ],
       "js": [
-        "toggles/lib.js",
         "toggles/tulbelt-page.js",
         "toggles/devtools.js",
         "toggles/reorder-row-buttons.js",
@@ -24,7 +50,6 @@
         "toggles/move-variables-to-toolbar.js",
         "toggles/hide-app-editor-chrome.js",
         "toggles/compact-app-editor-header.js",
-        "toggles/dark-mode.js",
         "toggles/strip-tab-title-prefix.js",
         "toggles/filters-builder.js",
         "toggles/variable-full-path.js",
@@ -32,6 +57,7 @@
         "toggles/expression-editor-fuzzy.js",
         "toggles/collapse-tables-tile.js",
         "toggles/action-editor-frequent.js",
+        "toggles/filter-value-picker-search.js",
         "toggles/query-list-search.js",
         "toggles/history-search.js",
         "toggles/submitted-pending-approvals.js",
@@ -40,32 +66,84 @@
         "toggles/option-sets-trigger.js",
         "toggles/data-queries-model.js",
         "toggles/data-queries.js",
+        "toggles/record-history.js",
         "toggles/trigger-value-full-text.js",
+        "toggles/trigger-line-copy.js",
+        "toggles/trigger-watch-model.js",
+        "toggles/trigger-watches.js",
         "toggles/flatten-top-menu.js",
         "toggles/paste-trigger-anywhere.js",
+        "toggles/stack-trigger-action-parameters.js",
+        "toggles/freeze-table-column.js",
+        "toggles/clipboard-history.js",
+        "toggles/table-default-sort.js",
         "toggles/dev-probe.js"
       ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["*://*.tulip.co/*"],
+      "matches": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
+      "exclude_matches": [
+        "*://tulip.co/*",
+        "*://www.tulip.co/*",
+        "*://community.tulip.co/*",
+        "*://support.tulip.co/*",
+        "*://opsmoto.tulip.co/*",
+        "*://university.tulip.co/*",
+        "*://library.tulip.co/*",
+        "*://gxp-docs.tulip.co/*",
+        "*://engage.tulip.co/*"
+      ],
       "js": ["toggles/context-menu-copy-cut.js", "toggles/snap-to-grid.js"],
       "run_at": "document_idle",
       "all_frames": true
     },
     {
-      "matches": ["*://*.tulip.co/*"],
-      "js": ["toggles/expression-editor-fuzzy-main.js", "toggles/filters-builder-main.js"],
+      "matches": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
+      "exclude_matches": [
+        "*://tulip.co/*",
+        "*://www.tulip.co/*",
+        "*://community.tulip.co/*",
+        "*://support.tulip.co/*",
+        "*://opsmoto.tulip.co/*",
+        "*://university.tulip.co/*",
+        "*://library.tulip.co/*",
+        "*://gxp-docs.tulip.co/*",
+        "*://engage.tulip.co/*"
+      ],
+      "js": [
+        "toggles/editor-model-main.js",
+        "toggles/snapshot-inventory-main.js",
+        "toggles/trigger-line-copy-main.js",
+        "toggles/trigger-watch-model.js",
+        "toggles/trigger-watch-main.js",
+        "toggles/expression-editor-fuzzy-main.js",
+        "toggles/filters-builder-main.js",
+        "toggles/record-history-main.js"
+      ],
       "run_at": "document_idle",
       "world": "MAIN"
     },
     {
-      "matches": ["*://*.tulip.co/*"],
+      "matches": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
+      "exclude_matches": [
+        "*://tulip.co/*",
+        "*://www.tulip.co/*",
+        "*://community.tulip.co/*",
+        "*://support.tulip.co/*",
+        "*://opsmoto.tulip.co/*",
+        "*://university.tulip.co/*",
+        "*://library.tulip.co/*",
+        "*://gxp-docs.tulip.co/*",
+        "*://engage.tulip.co/*"
+      ],
       "js": [
         "toggles/app-list-date-columns-main.js",
         "toggles/submitted-pending-approvals-main.js",
         "toggles/paste-trigger-anywhere-main.js",
-        "toggles/tulbelt-session-main.js"
+        "toggles/clipboard-history-main.js",
+        "toggles/tulbelt-session-main.js",
+        "toggles/table-default-sort-main.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"

@@ -1,8 +1,8 @@
 // Shared helpers for isolated-world toggle scripts. All scripts in the
-// manifest's default content_scripts array run in the same isolated world, so
-// this file (listed first there) can hand them helpers via window.__tulbeltLib
-// — no ES modules or build step needed. Scripts in the `world: "MAIN"` and
-// `all_frames` arrays run elsewhere and can NOT use it.
+// manifest's default and document_start content_scripts arrays run in the same
+// isolated world, so this file (listed first, at document_start) can hand them
+// helpers via window.__tulbeltLib — no ES modules or build step needed. Scripts
+// in the `world: "MAIN"` and `all_frames` arrays run elsewhere and can NOT use it.
 
 (() => {
   const STORAGE_KEY = "toggles";
@@ -67,5 +67,27 @@
     document.getElementById(styleId)?.remove();
   }
 
-  window.__tulbeltLib = { registerToggle, addedNodesObserver, ensureStyles, removeStyles };
+  // The Authorization header Tulip's own API calls carry, as captured by
+  // tulbelt-session-main.js, or "" before Tulip has made one. That script
+  // keeps it out of the DOM and answers this request during the dispatch, so
+  // the answer is in by the time dispatchEvent returns. The first answer
+  // counts: that script listens from document_start, before any page script.
+  function sessionAuth() {
+    let auth = "";
+    const onAnswer = (e) => {
+      if (!auth && typeof e.detail === "string") auth = e.detail;
+    };
+    document.addEventListener("tulbelt:session", onAnswer);
+    document.dispatchEvent(new CustomEvent("tulbelt:session-request"));
+    document.removeEventListener("tulbelt:session", onAnswer);
+    return auth;
+  }
+
+  window.__tulbeltLib = {
+    registerToggle,
+    addedNodesObserver,
+    ensureStyles,
+    removeStyles,
+    sessionAuth,
+  };
 })();

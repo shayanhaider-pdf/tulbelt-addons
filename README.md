@@ -1,5 +1,16 @@
 # Tulbelt
 
+This fork is **Tulbelt Add-ons**. It combines upstream Tulbelt 1.3.0
+(`6fa25761a1bd273878c6245447b2955e24af31a1`) with the filter-value search,
+configurable snapshots and structural change notes, visible canvas grid,
+individual trigger-line copy/paste, and trigger dependency watches developed
+on this fork. Live Tulip Editor and Web Player acceptance is still pending.
+
+[Download the combined Add-ons install ZIP](https://github.com/shayanhaider-pdf/tulbelt-addons/raw/refs/heads/main/downloads/tulbelt-addons.zip).
+Extract it into a short folder, then select the extracted folder containing
+`manifest.json` with **Load unpacked** in Chrome Extensions. This ZIP contains
+runtime assets and the MIT license, without developer worktree copies.
+
 Quality-of-life toggles for [tulip.co](https://tulip.co). Tulbelt is a small,
 dependency-free Manifest V3 browser extension: a popup with on/off switches,
 each one a self-contained tweak to the Tulip web UI.
@@ -42,6 +53,14 @@ There is no build step. Load the repository directly:
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the repository folder.
 5. Pin the **Tulbelt** icon and open the popup on any `*.tulip.co` page.
+
+To package a zip for the Chrome Web Store, run `npm install` then
+`npm run build`. It writes `dist/tulbelt-<version>.zip`.
+
+Tulbelt runs on Tulip instances only: `*.tulip.co`, and `*.dmgmori-tulip.com`
+for DMG MORI's Tulip instances. Tulip's own sites on tulip.co (its homepage,
+community, support, university, library and docs sites) aren't instances, so it
+stays off there.
 
 Toggles take effect immediately — no page reload needed for most of them, and
 every toggle is designed to cleanly revert when switched back off.
