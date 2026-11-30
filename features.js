@@ -16,7 +16,7 @@ const CORE_FEATURES = [
     id: "table-default-sort",
     name: "Sort Tables New to Old",
     description:
-      'On the tables page, redirects to a URL that sorts by _createdAt descending. Also fixes the browser Back button, which this redirect otherwise made "go to itself".',
+      "Opens table views sorted by _createdAt descending, newest first, including tables opened from inside Tulip, without reloading the page.",
     defaultEnabled: true,
     rule: {
       condition: {
@@ -24,14 +24,15 @@ const CORE_FEATURES = [
         // so it always participates — Chrome DNR's regexSubstitution silently
         // drops the redirect when a backreference targets a non-participating
         // optional group.
-        regexFilter: "^https://([^/]+)\\.tulip\\.co((?:/w/[^/]+)?/table/[^?]+)$",
+        regexFilter:
+          "^https://([^/]+\\.(?:tulip\\.co|dmgmori-tulip\\.com))((?:/w/[^/]+)?/table/[^?]+)$",
         resourceTypes: ["main_frame"],
       },
       action: {
         type: "redirect",
         redirect: {
           regexSubstitution:
-            "https://\\1.tulip.co\\2?sortOptions=%5B%7B%22sortBy%22%3A%22_createdAt%22%2C%22sortDir%22%3A%22desc%22%7D%5D&offset=0",
+            "https://\\1\\2?sortOptions=%5B%7B%22sortBy%22%3A%22_createdAt%22%2C%22sortDir%22%3A%22desc%22%7D%5D&offset=0",
         },
       },
     },
@@ -143,7 +144,7 @@ const CORE_FEATURES = [
     id: "collapse-tables-tile",
     name: "Collapse Record Placeholders",
     description:
-      'On app editor pages, click the caret at the right edge of a table row in the Tables tile to collapse/expand its Query, Record Placeholder, and linked record buttons. Each table starts collapsed — only the icon, table name, and a two-line "· N placeholders" / "· M aggregations" summary show until you expand it. The table name still opens its menu on click.',
+      'On app editor pages, click the caret at the right edge of a table row in the Tables tile to collapse/expand its Query, Record Placeholder, and linked record buttons. Each table starts collapsed — only the icon, table name, and a two-line "· N placeholders" / "· M aggregations" summary show until you expand it. The table name still opens its menu on click. A search match inside a query, placeholder, or aggregation opens that table until the box is cleared.',
     defaultEnabled: true,
   },
   {
@@ -156,19 +157,22 @@ const CORE_FEATURES = [
   {
     id: "trigger-dependency-watches",
     name: "Inspect Trigger Dependencies",
-    description: "Inspect one trigger, try test values and pin its watches in a matching Web Player session.",
+    description:
+      "Inspect one trigger, try test values and pin its watches in a matching Web Player session.",
     defaultEnabled: false,
   },
   {
     id: "trigger-line-copy",
     name: "Copy Individual Trigger Lines",
-    description: "Copy one IF condition or THEN action between compatible trigger rows in the same app version. Review the draft before saving.",
+    description:
+      "Copy one IF condition or THEN action between compatible trigger rows in the same app version. Review the draft before saving.",
     defaultEnabled: false,
   },
   {
     id: "visible-canvas-grid",
     name: "Show Canvas Grid",
-    description: "Show dotted lines every 10 px on the editor canvas. Widget snapping has its own switch.",
+    description:
+      "Show dotted lines every 10 px on the editor canvas. Widget snapping has its own switch.",
     defaultEnabled: false,
   },
   {
@@ -242,10 +246,24 @@ const CORE_FEATURES = [
     defaultEnabled: true,
   },
   {
+    id: "stack-trigger-action-parameters",
+    name: "Stack Trigger Action Parameters",
+    description:
+      "In the trigger editor, put each action’s arguments on their own line so a long action is easier to read. Within one action, the first field of each parameter lines up; fields after that, and other actions, do not. Thanks to TechplexEngineer (https://github.com/TechplexEngineer) for contributing this toggle.",
+    defaultEnabled: false,
+  },
+  {
     id: "data-queries",
     name: "Data Queries",
     description:
       "Adds a \"Data Queries\" tab to the Tulbelt page (account dropdown → Tulbelt). Pick a table from the list — type to filter it by name, with the ones you opened recently on top — or paste a table id or URL, then build a query against its columns: filter rows (field, operator, value) matched on all or any, and sort options — all folded behind a collapsed 'Filters & sort' disclosure, since the usual errand is grabbing a saved query rather than editing one. Put [Name] in a filter's value to turn it into a search box above the grid: the saved query becomes a search tool rather than a static report, and a box left empty drops its filter instead of matching on nothing, so an empty search shows everything. There is no Run button — every change re-runs the query and the grid shows 100 records a page, in the table's own column order with real field labels, with Prev/Next to walk the rest. Save it under a name to open it again later. Export CSV re-runs the same query and pages through every match — offset 0, 100, 200, … until a page comes back empty — then downloads the lot as a CSV. Saved queries can be copied as JSON and pasted in elsewhere, the same way option sets are shared. Operators are narrowed by each column's data type, and the whole filter vocabulary mirrors the Tulip table API's own (equal, contains, startsWith, isIn, blank, …). The requests are the same private table API calls Tulip's own table page makes, issued from your browser with the session credentials the page already holds, so you see exactly what your account can already see. Saved queries live in this browser's local storage for this Tulip instance — nothing leaves the browser.",
+    defaultEnabled: true,
+  },
+  {
+    id: "record-history",
+    name: "Record History",
+    description:
+      "On instances that keep record history — the ones where Tulip offers its Record History widget — adds a \"Record History\" tab to the Tulbelt page (account dropdown → Tulbelt), so reading a table record's change history no longer means building an admin app around the Record History widget. On the left, pick a table from the workspace you are in — type to filter, or paste a table id or URL — and search its records: the list shows the records whose id or any text column contains what you type, most recently updated first. Click one and its history opens on the right; a deleted record, which no list can show, can still be looked up by its exact id. The history is drawn the way the widget draws it: who made each change and through what (an app at a station, the admin interface, the API, an automation, an AI agent), each step of an app run, and every create, update, delete, form, and signature with its old and new values. Sort oldest or newest first, hide old values, hide process data, show signed completions only, and load older slices of a long history. Tulip's own table page also gains a history icon among its top-right buttons, which opens the tab with that table already picked. The data comes from the same call the widget itself makes, issued over this tab's own Tulip session, so you see exactly what your account can already see. On an instance without record history this toggle does nothing at all: no tab, no button. Nothing leaves the browser.",
     defaultEnabled: true,
   },
   {
@@ -255,6 +273,20 @@ const CORE_FEATURES = [
       "Defines window.__tulbelt (isolated world) with logging and DOM-inspection helpers for agent-driven debugging. Run __tulbelt.copy() in the DevTools console (Tulbelt context) to copy a redacted JSON report. See docs/devtools.md.",
     defaultEnabled: false,
     developerOnly: true,
+  },
+  {
+    id: "freeze-table-column",
+    name: "Freeze First Table Column",
+    description:
+      "On table pages, keep the first data column in view when you scroll sideways, next to the ID column Tulip already keeps there.",
+    defaultEnabled: false,
+  },
+  {
+    id: "clipboard-history",
+    name: "Clipboard History",
+    description:
+      "In the app editor, add a clipboard button beside Variables in the top toolbar listing the last 25 things you copied on this Tulip instance (text, plus Tulip items such as triggers). Click one to put it back on the clipboard. Each instance keeps its own list, in this browser, until you clear it.",
+    defaultEnabled: true,
   },
 ];
 
@@ -307,7 +339,7 @@ export function ruleIdFor(index) {
 // compact-app-editor-header toggle).
 function resolveDefault(stored, feature) {
   if (feature.id === "compact-app-editor-header") {
-    if (Object.prototype.hasOwnProperty.call(stored, feature.id)) {
+    if (Object.hasOwn(stored, feature.id)) {
       return stored[feature.id];
     }
     const migrated = LEGACY_COMPACT_APP_EDITOR_HEADER_IDS.some((id) => stored[id] === true);
@@ -339,7 +371,7 @@ export async function seedDefaults() {
   const next = { ...stored };
   let changed = false;
   for (const f of FEATURES) {
-    if (Object.prototype.hasOwnProperty.call(next, f.id)) continue;
+    if (Object.hasOwn(next, f.id)) continue;
     // Developer-only features must never be seeded on: content scripts read
     // raw storage, so a true here would activate them for non-developer users
     // even though getToggles() and the popup report them off.

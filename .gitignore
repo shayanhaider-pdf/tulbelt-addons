@@ -1,13 +1,18 @@
 # Local Claude Code settings (machine-specific permission allowlists)
 .claude/settings.local.json
+# Claude Code's git worktrees: full checkouts, never part of the repo
+.claude/worktrees/
 
 # Local notes / scratch (may contain tenant URLs, tokens, or repro steps)
 local/
 *.local.md
 scratch.*
 
-# Dependencies (none are committed; only used for ad-hoc tooling via npx)
+# Dev tooling (Biome) — never shipped in the extension
 node_modules/
+
+# npm run build output
+dist/
 
 # OS / editor cruft
 .DS_Store

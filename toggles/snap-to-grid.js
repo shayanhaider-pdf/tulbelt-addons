@@ -348,13 +348,24 @@
       const layer = doc.createElement("div");
       layer.setAttribute("aria-hidden", "true");
       layer.className = "tulbelt-canvas-grid";
-      if (doc.defaultView.getComputedStyle(canvas).position === "static") canvas.setAttribute("data-tulbelt-grid-static", "");
+      if (doc.defaultView.getComputedStyle(canvas).position === "static")
+        canvas.setAttribute("data-tulbelt-grid-static", "");
       const style = doc.createElement("style");
-      style.textContent = '[data-tulbelt-grid-static] { position: relative; }';
+      style.textContent = "[data-tulbelt-grid-static] { position: relative; }";
       layer.append(style);
-      const dot = "radial-gradient(circle at 0.6px 0.6px, rgba(46,91,119,.54) .55px, transparent .9px)";
-      layer.style.cssText = "position:absolute;inset:0;z-index:1000;pointer-events:none;user-select:none;" +
-        "background-image:" + dot + "," + dot + ";background-size:2px " + GRID + "px," + GRID + "px 2px";
+      const dot =
+        "radial-gradient(circle at 0.6px 0.6px, rgba(46,91,119,.54) .55px, transparent .9px)";
+      layer.style.cssText =
+        "position:absolute;inset:0;z-index:1000;pointer-events:none;user-select:none;" +
+        "background-image:" +
+        dot +
+        "," +
+        dot +
+        ";background-size:2px " +
+        GRID +
+        "px," +
+        GRID +
+        "px 2px";
       canvas.append(layer);
       gridLayers.set(canvas, layer);
     }

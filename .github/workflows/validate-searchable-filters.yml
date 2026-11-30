@@ -11,6 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Merge regression fixtures
+        run: node --test tests/upstream-merge.test.cjs
+      - name: Lint, format and package extension
+        run: npm run build
       - name: JavaScript syntax
         run: |
           node --check toggles/filter-value-picker-search.js

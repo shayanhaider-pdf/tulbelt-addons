@@ -112,24 +112,34 @@ function snapshotSettings() {
   area.className = "snapshot-settings";
   const interval = document.createElement("select");
   for (const value of [15, 30, 60, 120]) {
-    interval.add(new Option(value < 60 ? value + " minutes" : value / 60 + (value === 60 ? " hour" : " hours"), value));
+    interval.add(
+      new Option(
+        value < 60 ? value + " minutes" : value / 60 + (value === 60 ? " hour" : " hours"),
+        value,
+      ),
+    );
   }
   const note = document.createElement("textarea");
   note.rows = 2;
   note.maxLength = 500;
-  for (const [text, control] of [["Active editing interval", interval], ["Snapshot note (optional)", note]]) {
+  for (const [text, control] of [
+    ["Active editing interval", interval],
+    ["Snapshot note (optional)", note],
+  ]) {
     const label = document.createElement("label");
     label.append(text, control);
     area.append(label);
     control.disabled = true;
   }
-  chrome.storage.local.get(["snapshotMinutes", "snapshotNote"]).then(values => {
+  chrome.storage.local.get(["snapshotMinutes", "snapshotNote"]).then((values) => {
     interval.value = [30, 60, 120].includes(values.snapshotMinutes) ? values.snapshotMinutes : 15;
     note.value = values.snapshotNote || "";
     interval.disabled = false;
     note.disabled = false;
   });
-  interval.addEventListener("change", () => chrome.storage.local.set({ snapshotMinutes: Number(interval.value) }));
+  interval.addEventListener("change", () =>
+    chrome.storage.local.set({ snapshotMinutes: Number(interval.value) }),
+  );
   note.addEventListener("input", () => chrome.storage.local.set({ snapshotNote: note.value }));
   return area;
 }
@@ -316,6 +326,11 @@ async function render() {
   document.addEventListener("scroll", hideTooltip, true);
 
   if (EDITION.supportUrl) document.getElementById("feedback-link").href = EDITION.supportUrl;
+  if (EDITION.optionsUrl) {
+    const options = document.getElementById("options-link");
+    options.href = EDITION.optionsUrl;
+    options.hidden = false;
+  }
 
   for (const link of document.querySelectorAll(".header-links a")) {
     bindHoverTooltip(link, link.getAttribute("aria-label"));

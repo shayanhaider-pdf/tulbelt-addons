@@ -23,6 +23,17 @@
   let pending = 0,
     lastScope = "",
     manual = null;
+  let syncGeneration = 0;
+
+  // Updated extensions leave old content scripts behind. Stop their timers
+  // without retrying storage calls against an invalidated runtime.
+  function isContextValid() {
+    try {
+      return Boolean(chrome.runtime?.id);
+    } catch {
+      return false;
+    }
+  }
 
   function scope() {
     const path = /^(?:\/w\/([^/]+))?\/apps\/([^/]+)\/versions\/([^/]+)/.exec(location.pathname);
@@ -186,7 +197,7 @@
     return { ...snapshot, uncertain: result === null };
   }
   async function capture(key, snapshot, btn, run) {
-    const valid = () => enabled && generation === run && key === scope();
+    const valid = () => enabled && isContextValid() && generation === run && key === scope();
     const { current, previous } = inventory(btn);
     const message = [
       note.trim(),
@@ -202,7 +213,17 @@
       if (field) break;
       await sleep(100);
     }
-    if (!field || !valid()) return;
+    if (!field || !valid()) {
+      // The modal may have appeared while the toggle was being switched off.
+      if (key === scope()) {
+        const pendingField = field || document.querySelector(fieldSelector);
+        pendingField
+          ?.closest(modalSelector)
+          ?.querySelector('[data-testid="close-modal-button"]')
+          ?.click();
+      }
+      return;
+    }
     const dialog = field.closest(modalSelector);
     if (!dialog) return;
     const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
@@ -228,6 +249,8 @@
     await local.set({ [key]: { ...snapshot, uncertain: true } });
     if (!valid() || !confirm.isConnected || !usable(confirm)) {
       await local.set({ [key]: snapshot });
+      if (key === scope() && field.isConnected && field.value === description)
+        dialog.querySelector('[data-testid="close-modal-button"]')?.click();
       return;
     }
     const resultPending = watchResult();
@@ -263,7 +286,7 @@
     });
   }
   function storeTime(key, elapsed) {
-    if (!key || !elapsed) return;
+    if (!key || !elapsed || !isContextValid()) return;
     void navigator.locks
       .request(key, async () => {
         const snapshot = await state(key);
@@ -273,6 +296,10 @@
       .catch(() => {});
   }
   async function tick() {
+    if (!isContextValid()) {
+      setEnabled(false);
+      return;
+    }
     const key = scope(),
       now = Date.now(),
       run = generation;
@@ -332,9 +359,13 @@
       document.addEventListener("click", onClick, true);
       timer = setInterval(() => tick().catch(() => {}), 1000);
       if (lastScope)
-        void state(lastScope).then((s) => {
-          if (s.uncertain) offerResume(lastScope);
-        });
+        void state(lastScope)
+          .then((s) => {
+            if (enabled && s.uncertain) offerResume(lastScope);
+          })
+          .catch(() => {
+            if (!isContextValid()) setEnabled(false);
+          });
     } else {
       clearInterval(timer);
       clearTimeout(overlayTimer);
@@ -354,7 +385,19 @@
     setEnabled(values.toggles?.["auto-snapshot"] === true);
   }
   const keys = ["toggles", "snapshotMinutes", "snapshotNote"];
-  const sync = () => local.get(keys).then(settings);
+  const sync = async () => {
+    const run = ++syncGeneration;
+    if (!isContextValid()) {
+      setEnabled(false);
+      return;
+    }
+    try {
+      const values = await local.get(keys);
+      if (run === syncGeneration && isContextValid()) settings(values);
+    } catch {
+      if (!isContextValid()) setEnabled(false);
+    }
+  };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && keys.some((k) => Object.hasOwn(changes, k))) void sync();
   });

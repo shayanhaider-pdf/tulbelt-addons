@@ -10,8 +10,7 @@
     ctx,
     refresh,
     feedback,
-    content,
-    pin;
+    content;
   let values = {},
     trials = new Map(),
     identity = "",
@@ -58,7 +57,6 @@
     panel?.remove();
     panel = null;
     profile = null;
-    pin = null;
     scopeAtOpen = "";
     trials.clear();
     values = {};
@@ -194,7 +192,7 @@
       : "Editor configuration · use test values to preview conditions.";
     updateValues = render();
     if (!player)
-      pin = button(panel, "Pin watches for Web Player", async () => {
+      button(panel, "Pin watches for Web Player", async () => {
         const current = panel;
         try {
           const ok = await chrome.runtime.sendMessage({ type: "tulbelt-watch-pin", ctx, profile });

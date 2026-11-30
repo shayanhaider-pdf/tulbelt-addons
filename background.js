@@ -1,10 +1,5 @@
 import { FEATURES, STORAGE_KEY, getToggles, ruleIdFor, seedDefaults } from "./features.js";
 
-const TABLE_FEATURE_ID = "table-default-sort";
-const TABLE_URL_RE = /^https:\/\/([^/]+)\.tulip\.co((?:\/w\/[^/]+)?\/table\/[^?]+)$/;
-const SORT_QUERY =
-  "sortOptions=%5B%7B%22sortBy%22%3A%22_createdAt%22%2C%22sortDir%22%3A%22desc%22%7D%5D&offset=0";
-
 // Serializes overlapping syncRules() calls. onInstalled and onStartup (and a
 // storage change) can fire close together; without this, two concurrent runs
 // both read the same `existing` set and then both try to add the same rule id,
@@ -33,51 +28,6 @@ async function doSyncRules() {
   });
 }
 
-const TABLE_NAV_FILTER = {
-  url: [{ hostSuffix: ".tulip.co", pathContains: "/table/" }],
-};
-
-// A Back/Forward landed on the un-sorted table entry the redirect leaves behind
-// (the sorted entry sits one step forward of it). Re-sorting it — or just
-// letting it sit — is what made the Back button "go to itself"; step back past
-// the duplicate to the real previous page. The hop from the sorted entry (a
-// full document load via chrome.tabs.update) back to the un-sorted one crosses
-// documents and fires onCommitted, while same-document hops fire
-// onHistoryStateUpdated, so both events route here. Returns true when handled.
-async function skipSortDuplicate(details) {
-  if (details.frameId !== 0) return false;
-  if (!details.transitionQualifiers?.includes("forward_back")) return false;
-  const toggles = await getToggles();
-  if (!toggles[TABLE_FEATURE_ID]) return false;
-  if (!TABLE_URL_RE.test(details.url)) return false;
-  try {
-    await chrome.tabs.goBack(details.tabId);
-  } catch {
-    // No earlier entry, or tab gone — ignore.
-  }
-  return true;
-}
-
-// declarativeNetRequest only fires on real network requests, so SPA
-// navigations within Tulip (history.pushState) bypass it. Catch those here and
-// trigger a real navigation to the sorted URL (unless it's a Back/Forward into
-// the un-sorted duplicate, which skipSortDuplicate handles).
-async function onSpaNavigation(details) {
-  if (details.frameId !== 0) return;
-  if (await skipSortDuplicate(details)) return;
-  const toggles = await getToggles();
-  if (!toggles[TABLE_FEATURE_ID]) return;
-  const m = details.url.match(TABLE_URL_RE);
-  if (!m) return;
-  try {
-    await chrome.tabs.update(details.tabId, {
-      url: `https://${m[1]}.tulip.co${m[2]}?${SORT_QUERY}`,
-    });
-  } catch {
-    // Tab may have closed or navigated again — ignore.
-  }
-}
-
 // Seed storage with toggle defaults before anything reads it, so content
 // scripts can treat storage as the single source of truth. onInstalled also
 // fires on extension update, which is how newly shipped toggles get seeded.
@@ -91,32 +41,44 @@ chrome.runtime.onStartup.addListener(init);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[STORAGE_KEY]) syncRules();
 });
-chrome.webNavigation.onHistoryStateUpdated.addListener(onSpaNavigation, TABLE_NAV_FILTER);
-// Cross-document Back/Forward (e.g. from the sorted full-load entry back to the
-// un-sorted SPA entry) only surfaces here, not in onHistoryStateUpdated.
-chrome.webNavigation.onCommitted.addListener(skipSortDuplicate, TABLE_NAV_FILTER);
 
 // Share the selected configuration between the editor and its matching web
 // Player tabs for this browser session. Live and hypothetical values stay in-tab.
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (!["tulbelt-watch-pin", "tulbelt-watch-get", "tulbelt-watch-clear"].includes(message?.type)) return;
+  if (!["tulbelt-watch-pin", "tulbelt-watch-get", "tulbelt-watch-clear"].includes(message?.type))
+    return;
   const handle = async () => {
     const url = new URL(sender.url);
     const ctx = message.ctx;
-    if (sender.frameId !== 0 || !url.hostname.endsWith(".tulip.co") ||
-        !ctx || ![ctx.app, ctx.version].every(x => typeof x === "string" && x.length > 0) ||
-        typeof ctx.workspace !== "string" || !(await getToggles())["trigger-dependency-watches"]) return null;
+    if (
+      sender.frameId !== 0 ||
+      !/\.(?:tulip\.co|dmgmori-tulip\.com)$/.test(url.hostname) ||
+      !ctx ||
+      ![ctx.app, ctx.version].every((x) => typeof x === "string" && x.length > 0) ||
+      typeof ctx.workspace !== "string" ||
+      !(await getToggles())["trigger-dependency-watches"]
+    )
+      return null;
     const key = "watch:" + JSON.stringify([url.origin, ctx.workspace, ctx.app, ctx.version]);
     if (message.type === "tulbelt-watch-pin") {
       const route = /^(?:\/w\/([^/]+))?\/apps\/([^/]+)\/versions\/([^/]+)/.exec(url.pathname);
-      if (!route || (route[1] || "") !== ctx.workspace || route[2] !== ctx.app ||
-          (![ctx.version, "dev", "development"].includes(route[3])) ||
-          !Array.isArray(message.profile?.refs) || !Array.isArray(message.profile?.clauses)) return false;
+      if (
+        !route ||
+        (route[1] || "") !== ctx.workspace ||
+        route[2] !== ctx.app ||
+        ![ctx.version, "dev", "development"].includes(route[3]) ||
+        !Array.isArray(message.profile?.refs) ||
+        !Array.isArray(message.profile?.clauses)
+      )
+        return false;
       await chrome.storage.session.set({ [key]: message.profile });
       return true;
     }
     if (!/(?:^|\/)player(?:\/|$)/i.test(url.pathname)) return null;
-    if (message.type === "tulbelt-watch-clear") { await chrome.storage.session.remove(key); return true; }
+    if (message.type === "tulbelt-watch-clear") {
+      await chrome.storage.session.remove(key);
+      return true;
+    }
     return (await chrome.storage.session.get(key))[key] || null;
   };
   handle().then(reply, () => reply(null));

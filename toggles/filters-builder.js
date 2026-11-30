@@ -262,9 +262,12 @@
     return out;
   }
 
+  // The arg as the builder shows it. A string shows as typed, unless reading it
+  // back (coerceSingleArg) would turn it into something else: the text "1001"
+  // shows quoted, or the next edit of any row would send the number 1001.
   function stringifyArg(arg) {
     if (arg === undefined || arg === null) return "";
-    if (typeof arg === "string") return arg;
+    if (typeof arg === "string" && coerceSingleArg(arg) === arg) return arg;
     try {
       return JSON.stringify(arg);
     } catch {
@@ -318,10 +321,12 @@
     } catch {
       // fall through to comma-split
     }
+    // Each item coerces like a single arg, so `1, 2` is [1, 2], not ["1", "2"].
     return trimmed
       .split(",")
       .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+      .filter((s) => s.length > 0)
+      .map(coerceSingleArg);
   }
 
   function serializeFilters(filters) {
